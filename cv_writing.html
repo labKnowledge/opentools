@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>High Quality Resume Generator - Qwen Code Edition</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --accent-color: #10b981; /* Green for the stamp */
+            --bg-color: #f3f4f6;
+            --text-color: #1f2937;
+            --sidebar-bg: #ffffff;
+            --border-color: #e5e7eb;
+            --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Header / Nav --- */
+        header {
+            background: #111827;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .brand {
+            font-weight: 700;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand span {
+            color: #60a5fa;
+        }
+
+        .auth-status {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #ef4444; /* Red = disconnected */
+            transition: background-color 0.3s;
+        }
+
+        .status-indicator.connected {
+            background-color: var(--accent-color);
+            box-shadow: 0 0 8px var(--accent-color);
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-auth {
+            background-color: #374151;
+            color: white;
+            padding: 8px 16px;
+        }
+
+        .btn-auth:hover {
+            background-color: #4b5563;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 20px;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+        }
+
+        /* --- Main Layout --- */
+        main {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 60px);
+        }
+
+        /* Editor Panel (Left) */
+        .editor-panel {
+            width: 40%;
+            min-width: 350px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .editor-section {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .editor-section h3 {
+            margin-bottom: 15px;
+            font-size: 1rem;
+            color: #374151;
+            border-bottom: 2px solid var(--bg-color);
+            padding-bottom: 5px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+        }
+
+        .dynamic-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .dynamic-item {
+            background: #f9fafb;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .btn-remove {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 2px 6px;
+            font-size: 0.75rem;
+        }
+        
+        .btn-remove:hover {
+            background: #fecaca;
+        }
+
+        .btn-add {
+            width: 100%;
+            padding: 8px;
+            background: #eff6ff;
+            color: var(--primary-color);
+            border: 1px dashed var(--primary-color);
+            margin-top: 5px;
+        }
+        
+        .btn-add:hover {
+            background: #dbeafe;
+        }
+
+        /* Preview Panel (Right) */
+        .preview-panel {
+            width: 60%;
+            background: #525659; /* Acrobat Reader grey */
+            display: flex;
+            justify-content: center;
+            overflow-y: auto;
+            padding: 40px;
+        }
+
+        /* The A4 Paper */
+        #resume-preview {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            box-shadow: 0 0 15px rgba(0,0,0,0.3);
+            padding: 40px;
+            position: relative;
+            color: #333;
+            font-size: 14px;
+            line-height: 1.5;
+            transform-origin: top center;
+        }
+
+        /* Resume Specific Styling */
+        .res-header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .res-name {
+            font-size: 2.2rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .res-title {
+            font-size: 1.1rem;
+            color: #555;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+
+        .res-contact {
+            font-size: 0.9rem;
+            color: #666;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .res-section {
+            margin-bottom: 20px;
+        }
+
+        .res-section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            border-bottom: 1px solid #ccc;
+            margin-bottom: 10px;
+            padding-bottom: 3px;
+            color: #222;
+        }
+
+        .res-item {
+            margin-bottom: 15px;
+        }
+
+        .res-item-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .res-item-sub {
+            font-style: italic;
+            color: #555;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .res-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .res-tag {
+            background: #eee;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        /* The Stamp */
+        .stamp-selected {
+            position: absolute;
+            top: 20px;
+            right: 40px;
+            border: 3px solid var(--accent-color);
+            color: var(--accent-color);
+            padding: 5px 10px;
+            font-size: 1.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transform: rotate(-15deg);
+            opacity: 0.8;
+            pointer-events: none;
+            font-family: 'Courier New', Courier, monospace;
+            mask-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='); /* Basic masking trick if needed, but simple border is cleaner */
+            z-index: 5;
+        }
+
+        .stamp-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(16, 185, 129, 0.05) 5px, rgba(16, 185, 129, 0.05) 10px);
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .modal h2 { margin-bottom: 15px; }
+        .modal p { margin-bottom: 20px; color: #666; font-size: 0.9rem; }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--accent-color);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px auto;
+            display: none;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Print Styles */
+        @media print {
+            body { height: auto; overflow: visible; background: white; }
+            header, .editor-panel, .modal-overlay { display: none; }
+            main { height: auto; display: block; }
+            .preview-panel { width: 100%; background: white; padding: 0; overflow: visible; display: block; }
+            #resume-preview { width: 100%; box-shadow: none; margin: 0; padding: 0; min-height: auto; }
+            /* Force background graphics for the stamp */
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+
+        /* Mobile adjustment */
+        @media (max-width: 768px) {
+            main { flex-direction: column; height: auto; overflow: visible; }
+            .editor-panel { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border-color); }
+            .preview-panel { width: 100%; height: auto; padding: 20px 0; }
+            #resume-preview { width: 100%; transform: scale(1); transform-origin: top left; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            Qwen Resume <span>Gen</span>
+        </div>
+        <div class="auth-status">
+            <div class="status-indicator" id="auth-light"></div>
+            <span id="auth-text">Disconnected</span>
+            <button class="btn-auth" id="auth-btn">Connect Web Auth</button>
+            <button class="btn-primary" id="print-btn" style="display:none;">Download PDF</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- Editor Panel -->
+        <div class="editor-panel" id="editor-panel">
+            <div style="text-align: center; color: #6b7280; padding: 20px;">
+                <p>Please connect to Qwen Code Web Auth to generate the resume template.</p>
+            </div>
+        </div>
+
+        <!-- Preview Panel -->
+        <div class="preview-panel">
+            <div id="resume-preview">
+                <!-- Resume content will be injected here -->
+                <div class="stamp-bg"></div>
+                <div class="stamp-selected">SELECTED</div>
+                
+                <div class="res-header">
+                    <div class="res-name">YOUR NAME</div>
+                    <div class="res-title">Job Title</div>
+                    <div class="res-contact">
+                        <span>email@example.com</span> • <span>+1 234 567 890</span> • <span>City, Country</span>
+                    </div>
+                </div>
+
+                <div class="res-section">
+                    <div class="res-section-title">Professional Summary</div>
+                    <p>A brief professional summary will appear here.</p>
+                </div>
+
+                <div class="res-section">
+                    <div class="res-section-title">Skills</div>
+                    <div class="res-tags">
+                        <span class="res-tag">Skill 1</span>
+                        <span class="res-tag">Skill 2</span>
+                    </div>
+                </div>
+
+                <div class="res-section">
+                    <div class="res-section-title">Experience</div>
+                    <div class="res-item">
+                        <div class="res-item-header">Job Title <span>2021 - Present</span></div>
+                        <div class="res-item-sub">Company Name</div>
+                        <p>Description of responsibilities and achievements.</p>
+                    </div>
+                </div>
+
+                <div class="res-section">
+                    <div class="res-section-title">Projects</div>
+                    <div class="res-item">
+                        <div class="res-item-header">Project Name</div>
+                        <p>Short description of the project.</p>
+                    </div>
+                </div>
+
+                <div class="res-section">
+                    <div class="res-section-title">Education</div>
+                    <div class="res-item">
+                        <div class="res-item-header">Degree <span>Year</span></div>
+                        <div class="res-item-sub">University Name</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Authentication Modal -->
+    <div class="modal-overlay" id="auth-modal">
+        <div class="modal">
+            <h2>Qwen Code Web Auth</h2>
+            <div class="spinner" id="auth-spinner"></div>
+            <p id="auth-msg">Secure connection required to generate high-quality resume data.</p>
+            <button class="btn-primary" id="modal-auth-btn">Authenticate & Generate</button>
+            <button class="btn-remove" style="position:static; margin-top:10px; background:transparent; border:1px solid #ccc; color:#666;" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            isAuthenticated: false,
+            data: {
+                name: "YOUR NAME",
+                title: "Job Title",
+                email: "email@example.com",
+                phone: "+1 234 567 890",
+                location: "City, Country",
+                summary: "A brief professional summary will appear here.",
+                skills: ["Skill 1", "Skill 2"],
+                experience: [
+                    { title: "Job Title", company: "Company Name", period: "2021 - Present", desc: "Description of responsibilities and achievements." }
+                ],
+                projects: [
+                    { title: "Project Name", desc: "Short description of the project." }
+                ],
+                education: [
+                    { degree: "Degree", school: "University Name", period: "Year" }
+                ]
+            }
+        };
+
+        // --- DOM Elements ---
+        const editorPanel = document.getElementById('editor-panel');
+        const resumePreview = document.getElementById('resume-preview');
+        const authBtn = document.getElementById('auth-btn');
+        const authLight = document.getElementById('auth-light');
+        const authText = document.getElementById('auth-text');
+        const printBtn = document.getElementById('print-btn');
+        const authModal = document.getElementById('auth-modal');
+        const modalAuthBtn = document.getElementById('modal-auth-btn');
+        const authSpinner = document.getElementById('auth-spinner');
+        const authMsg = document.getElementById('auth-msg');
+
+        // --- The "Vikas Gupta" Template Data (User Request) ---
+        const templateData = {
+            name: "Vikas Gupta",
+            title: "Senior Software Engineer",
+            email: "vikas.gupta@example.com",
+            phone: "+91 98765 43210",
+            location: "Bangalore, India",
+            summary: "Highly skilled Software Engineer with extensive experience in building scalable web applications. Expert in React.js and modern frontend technologies with a proven track record of delivering high-quality code at Innova Solutions.",
+            skills: ["React.js", "Redux", "JavaScript (ES6+)", "TypeScript", "Node.js", "HTML5/CSS3", "Git", "REST APIs"],
+            experience: [
+                {
+                    title: "Senior Software Engineer",
+                    company: "Innova Solutions",
+                    period: "Jan 2023 - Present",
+                    desc: "Leading the frontend development for enterprise client applications. Optimizing rendering performance and implementing complex state management systems using Redux Toolkit."
+                },
+                {
+                    title: "Software Developer",
+                    company: "TechCorp Inc.",
+                    period: "Jul 2020 - Dec 2022",
+                    desc: "Developed responsive user interfaces using React.js. Collaborated with UX designers to implement pixel-perfect designs."
+                }
+            ],
+            projects: [
+                {
+                    title: "Vehicle Tracking System",
+                    desc: "Built a real-time vehicle tracking dashboard using React and Google Maps API. Integrated WebSocket for live location updates, reducing data latency by 40%."
+                },
+                {
+                    title: "E-Commerce Dashboard",
+                    desc: "Developed a comprehensive analytics dashboard for sales tracking. Features include data visualization with Chart.js and exportable reports."
+                }
+            ],
+            education: [
+                {
+                    degree: "B.Tech in Computer Science",
+                    school: "Delhi Technological University",
+                    period: "2016 - 2020"
+                }
+            ]
+        };
+
+        // --- Event Listeners ---
+        authBtn.addEventListener('click', () => authModal.classList.add('active'));
+        
+        modalAuthBtn.addEventListener('click', () => {
+            authMsg.style.display = 'none';
+            authSpinner.style.display = 'block';
+            modalAuthBtn.disabled = true;
+
+            // Simulate Network Request / AI Generation
+            setTimeout(() => {
+                state.isAuthenticated = true;
+                state.data = templateData; // Load specific data
+                updateUIState();
+                renderEditor();
+                renderPreview();
+                
+                authModal.classList.remove('active');
+                resetModal();
+            }, 1500);
+        });
+
+        printBtn.addEventListener('click', () => window.print());
+
+        function closeModal() {
+            authModal.classList.remove('active');
+        }
+
+        function resetModal() {
+            authMsg.style.display = 'block';
+            authSpinner.style.display = 'none';
+            modalAuthBtn.disabled = false;
+        }
+
+        function updateUIState() {
+            if (state.isAuthenticated) {
+                authLight.classList.add('connected');
+                authText.textContent = "Connected to Qwen Code";
+                authText.style.color = "var(--accent-color)";
+                authBtn.style.display = 'none';
+                printBtn.style.display = 'block';
+            }
+        }
+
+        // --- Rendering Logic ---
+
+        function renderPreview() {
+            const d = state.data;
+            // We rebuild the innerHTML completely for simplicity in this vanilla implementation
+            // The Stamp and Background are persistent
+            
+            let skillsHTML = d.skills.map(s => `<span class="res-tag">${s}</span>`).join('');
+            
+            let expHTML = d.experience.map(e => `
+                <div class="res-item">
+                    <div class="res-item-header">${e.title} <span>${e.period}</span></div>
+                    <div class="res-item-sub">${e.company}</div>
+                    <p>${e.desc}</p>
+                </div>
+            `).join('');
+
+            let projHTML = d.projects.map(p => `
+                <div class="res-item">
+                    <div class="res-item-header">${p.title}</div>
+                    <p>${p.desc}</p>
+                </div>
+            `).join('');
+
+            let eduHTML = d.education.map(edu => `
+                <div class="res-item">
+                    <div class="res-item-header">${edu.degree} <span>${edu.period}</span></div>
+                    <div class="res-item-sub">${edu.school}</div>
+                </div>
+            `).join('');
+
+            resumePreview.innerHTML = `
+                <div class="stamp-bg"></div>
+                <div class="stamp-selected">SELECTED</div>
+                
+                <div class="res-header">
+                    <div class="res-name">${d.name}</div>
+                    <div class="res-title">${d.title}</div>
+                    <div class="res-contact">
+                        <span>${d.email}</span> • <span>${d.phone}</span> • <span>${d.location}</span>
+                    </div>
+                </div>
+
+                <div class="res-section">
+                    <div class="res-section-title">Professional Summary</div>
+                    <p>${d.summary}</p>
+                </div>
+
+                <div class="res-section">
+                    <div class="res-section-title">Skills</div>
+                    <div class="res-tags">${skillsHTML}</div>
+                </div>
+
+                <div class="res-section">
+                    <div class="res-section-title">Experience</div>
+                    ${expHTML}
+                </div>
+
+                <div class="res-section">
+                    <div class="res-section-title">Projects</div>
+                    ${projHTML}
+                </div>
+
+                <div class="res-section">
+                    <div class="res-section-title">Education</div>
+                    ${eduHTML}
+                </div>
+            `;
+        }
+
+        function renderEditor() {
+            const d = state.data;
+
+            // Generate Form HTML
+            let html = `
+                <div class="editor-section">
+                    <h3>Personal Information</h3>
+                    <div class="form-group"><label>Name</label><input type="text" value="${d.name}" oninput="updateState('name', this.value)"></div>
+                    <div class="form-group"><label>Job Title</label><input type="text" value="${d.title}" oninput="updateState('title', this.value)"></div>
+                    <div class="form-group"><label>Email</label><input type="text" value="${d.email}" oninput="updateState('email', this.value)"></div>
+                    <div class="form-group"><label>Phone</label><input type="text" value="${d.phone}" oninput="updateState('phone', this.value)"></div>
+                    <div class="form-group"><label>Location</label><input type="text" value="${d.location}" oninput="updateState('location', this.value)"></div>
+                </div>
+
+                <div class="editor-section">
+                    <h3>Professional Summary</h3>
+                    <div class="form-group"><textarea rows="4" oninput="updateState('summary', this.value)">${d.summary}</textarea></div>
+                </div>
+
+                <div class="editor-section">
+                    <h3>Skills (comma separated)</h3>
+                    <div class="form-group"><textarea rows="2" oninput="updateSkills(this.value)">${d.skills.join(', ')}</textarea></div>
+                </div>
+
+                <div class="editor-section">
+                    <h3>Experience</h3>
+                    <div class="dynamic-list" id="exp-list">
+                        ${d.experience.map((item, index) => `
+                            <div class="dynamic-item">
+                                <button class="btn-remove" onclick="removeItem('experience', ${index})">×</button>
+                                <div class="form-group"><input placeholder="Title" value="${item.title}" oninput="updateItem('experience', ${index}, 'title', this.value)"></div>
+                                <div class="form-group"><input placeholder="Company" value="${item.company}" oninput="updateItem('experience', ${index}, 'company', this.value)"></div>
+                                <div class="form-group"><input placeholder="Period" value="${item.period}" oninput="updateItem('experience', ${index}, 'period', this.value)"></div>
+                                <div class="form-group"><textarea placeholder="Description" rows="2" oninput="updateItem('experience', ${index}, 'desc', this.value)">${item.desc}</textarea></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button class="btn-add" onclick="addItem('experience')">+ Add Experience</button>
+                </div>
+
+                <div class="editor-section">
+                    <h3>Projects</h3>
+                    <div class="dynamic-list" id="proj-list">
+                        ${d.projects.map((item, index) => `
+                            <div class="dynamic-item">
+                                <button class="btn-remove" onclick="removeItem('projects', ${index})">×</button>
+                                <div class="form-group"><input placeholder="Project Name" value="${item.title}" oninput="updateItem('projects', ${index}, 'title', this.value)"></div>
+                                <div class="form-group"><textarea placeholder="Description" rows="2" oninput="updateItem('projects', ${index}, 'desc', this.value)">${item.desc}</textarea></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button class="btn-add" onclick="addItem('projects')">+ Add Project</button>
+                </div>
+
+                <div class="editor-section">
+                    <h3>Education</h3>
+                    <div class="dynamic-list" id="edu-list">
+                         ${d.education.map((item, index) => `
+                            <div class="dynamic-item">
+                                <button class="btn-remove" onclick="removeItem('education', ${index})">×</button>
+                                <div class="form-group"><input placeholder="Degree" value="${item.degree}" oninput="updateItem('education', ${index}, 'degree', this.value)"></div>
+                                <div class="form-group"><input placeholder="School" value="${item.school}" oninput="updateItem('education', ${index}, 'school', this.value)"></div>
+                                <div class="form-group"><input placeholder="Year" value="${item.period}" oninput="updateItem('education', ${index}, 'period', this.value)"></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button class="btn-add" onclick="addItem('education')">+ Add Education</button>
+                </div>
+            `;
+
+            editorPanel.innerHTML = html;
+        }
+
+        // --- Data Update Helpers ---
+
+        window.updateState = (key, value) => {
+            state.data[key] = value;
+            renderPreview();
+        };
+
+        window.updateSkills = (value) => {
+            state.data.skills = value.split(',').map(s => s.trim()).filter(s => s);
+            renderPreview();
+        };
+
+        window.updateItem = (category, index, field, value) => {
+            state.data[category][index][field] = value;
+            renderPreview();
+        };
+
+        window.addItem = (category) => {
+            if(category === 'experience') state.data.experience.push({ title: '', company: '', period: '', desc: '' });
+            if(category === 'projects') state.data.projects.push({ title: '', desc: '' });
+            if(category === 'education') state.data.education.push({ degree: '', school: '', period: '' });
+            renderEditor();
+            renderPreview();
+        };
+
+        window.removeItem = (category, index) => {
+            state.data[category].splice(index, 1);
+            renderEditor();
+            renderPreview();
+        };
+
+        // Initialize with empty template (until auth)
+        renderEditor();
+
+    </script>
+</body>
+</html>
